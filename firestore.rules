@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidScore(val) {
+      return val is number && val >= 0 && val <= 100;
+    }
+
+    // Profil pengguna: pengguna bisa baca semua profil, tulis profil sendiri, atau admin kelola semua
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.auth.uid == userId &&
+        request.resource.data.role in ['penguji', 'admin'];
+      allow update: if (isSignedIn() && request.auth.uid == userId &&
+        request.resource.data.role == resource.data.role) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Data peserta sidang: semua penguji terautentikasi dapat membaca, menambah, & memperbarui
+    // Penghapusan hanya oleh admin
+    match /peserta_sidang/{pesertaId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+        request.resource.data.namaSiswa is string &&
+        request.resource.data.namaSiswa.size() > 0;
+      allow delete: if isAdmin();
+    }
+
+    // Data penilaian sidang: validasi ketat rentang skor 0 - 100
+    match /penilaian_sidang/{pesertaId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() &&
+        isValidScore(request.resource.data.skorSistematika) &&
+        isValidScore(request.resource.data.skorIsiKompetensi) &&
+        isValidScore(request.resource.data.skorPresentasi) &&
+        isValidScore(request.resource.data.skorTanyaJawab) &&
+        isValidScore(request.resource.data.skorSikap) &&
+        isValidScore(request.resource.data.nilaiAkhir);
+      allow delete: if isAdmin();
+    }
+
+    // Pengaturan kop sekolah: dibaca semua penguji, diubah oleh admin (atau inisialisasi pertama)
+    match /pengaturan/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isAdmin() || !exists(/databases/$(database)/documents/pengaturan/$(docId));
+    }
+  }
+}

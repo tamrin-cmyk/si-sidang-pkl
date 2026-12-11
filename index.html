@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SI-SIDANG PKL | SMK Negeri 6 Tebo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/print.css" media="print" />
+</head>
+<body>
+  <!-- Global Loading Overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden" aria-hidden="true">
+    <div class="spinner"></div>
+    <p id="loading-text">Memproses data...</p>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTH SCREEN ==================== -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-badge">TP 2026/2027</div>
+        <h1>SI-SIDANG PKL</h1>
+        <p id="auth-school-name">SMK NEGERI 6 TEBO</p>
+        <span class="auth-subtitle">Sistem Penilaian Sidang Laporan Praktik Kerja Lapangan</span>
+      </div>
+
+      <div id="firebase-config-banner" class="alert-banner warning hidden">
+        <strong>Info Konfigurasi Firebase:</strong> File <code>js/firebase-config.js</code> masih berisi template. Anda dapat langsung mencoba aplikasi menggunakan <strong>Mode Demo Lokal</strong> di bawah atau mengisi kredensial proyek Firebase Anda.
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Masuk Penguji / Panitia</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Daftar Akun Baru</button>
+      </div>
+
+      <!-- Form Login -->
+      <form id="login-form" class="auth-form">
+        <div class="form-group">
+          <label for="login-email">Email</label>
+          <input type="email" id="login-email" placeholder="nama@guru.smk.belajar.id" required />
+        </div>
+        <div class="form-group">
+          <label for="login-password">Kata Sandi</label>
+          <input type="password" id="login-password" placeholder="Masukkan kata sandi" required />
+        </div>
+        <div class="auth-actions-row">
+          <button type="button" id="btn-forgot-password" class="link-btn">Lupa kata sandi?</button>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Masuk ke Aplikasi</button>
+      </form>
+
+      <!-- Form Register -->
+      <form id="register-form" class="auth-form hidden">
+        <div class="form-group">
+          <label for="reg-nama">Nama Lengkap &amp; Gelar</label>
+          <input type="text" id="reg-nama" placeholder="Contoh: Tamrin, S.Pd." required />
+        </div>
+        <div class="form-group">
+          <label for="reg-nip">NIP / NI PPPK</label>
+          <input type="text" id="reg-nip" placeholder="Contoh: 199305082025211019" />
+        </div>
+        <div class="form-group">
+          <label for="reg-email">Email</label>
+          <input type="email" id="reg-email" placeholder="nama@guru.smk.belajar.id" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-password">Kata Sandi (Minimal 6 karakter)</label>
+          <input type="password" id="reg-password" minlength="6" placeholder="Minimal 6 karakter" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-role">Peran Pengguna</label>
+          <select id="reg-role">
+            <option value="penguji">Guru Penguji Sidang</option>
+            <option value="admin">Admin / Panitia PKL</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Buat Akun &amp; Masuk</button>
+      </form>
+
+      <div class="demo-divider"><span>atau</span></div>
+      <button type="button" id="btn-demo-mode" class="btn btn-outline btn-block">
+        Masuk Mode Demo Lokal (Langsung Uji Coba 12 Peserta)
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Sidebar Backdrop (Mobile) -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-mark">SP</div>
+        <div>
+          <h2>SI-SIDANG PKL</h2>
+          <small id="sidebar-school-label">SMK Negeri 6 Tebo</small>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Menu Utama">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📊</span>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="peserta">
+          <span class="nav-icon">👥</span>
+          <span>Data Peserta</span>
+        </button>
+        <button type="button" class="nav-item" data-view="penilaian">
+          <span class="nav-icon">📝</span>
+          <span>Form Penilaian</span>
+        </button>
+        <button type="button" class="nav-item" data-view="rekap">
+          <span class="nav-icon">🖨️</span>
+          <span>Rekap &amp; Cetak</span>
+        </button>
+        <button type="button" class="nav-item" data-view="pengaturan">
+          <span class="nav-icon">⚙️</span>
+          <span>Pengaturan</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar" id="user-avatar-initial">T</div>
+          <div class="user-meta">
+            <strong id="sidebar-user-name">Penguji</strong>
+            <span id="sidebar-user-role" class="role-pill">Guru Penguji</span>
+          </div>
+        </div>
+        <button type="button" id="btn-logout" class="btn btn-danger-soft btn-block">Keluar</button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="btn-toggle-sidebar" class="icon-btn mobile-only" aria-label="Buka Menu">☰</button>
+          <div>
+            <h1 id="page-title">Dashboard Sidang PKL</h1>
+            <p id="page-subtitle" class="muted-text">Tahun Pelajaran 2026/2027 • Desain Komunikasi Visual</p>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <span id="mode-indicator" class="status-chip chip-cloud">Cloud Firebase</span>
+          <button type="button" id="btn-quick-assess" class="btn btn-primary">+ Input Nilai</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- ========== VIEW 1: DASHBOARD ========== -->
+        <section id="view-dashboard" class="view-section">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Total Peserta Sidang</div>
+              <div class="stat-value" id="stat-total">0</div>
+              <div class="stat-foot">Kelas XII DKV</div>
+            </div>
+            <div class="stat-card stat-success">
+              <div class="stat-label">Sudah Dinilai</div>
+              <div class="stat-value" id="stat-dinilai">0</div>
+              <div class="stat-foot" id="stat-persen-selesai">0% selesai</div>
+            </div>
+            <div class="stat-card stat-warning">
+              <div class="stat-label">Belum Dinilai</div>
+              <div class="stat-value" id="stat-belum">0</div>
+              <div class="stat-foot">Menunggu giliran sidang</div>
+            </div>
+            <div class="stat-card stat-info">
+              <div class="stat-label">Rata-Rata Nilai Akhir</div>
+              <div class="stat-value" id="stat-rata">0.00</div>
+              <div class="stat-foot" id="stat-lulus">0 peserta lulus</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Progres Pelaksanaan Sidang</h3>
+                <p class="muted-text">Persentase peserta yang telah selesai dinilai oleh penguji</p>
+              </div>
+              <span id="progress-label" class="badge badge-info">0 / 0 Peserta</span>
+            </div>
+            <div class="progress-track">
+              <div id="progress-bar-fill" class="progress-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Antrean Peserta Belum Dinilai</h3>
+                <p class="muted-text">Klik tombol "Nilai Sekarang" untuk langsung membuka lembar penilaian siswa</p>
+              </div>
+              <button type="button" id="btn-seed-dashboard" class="btn btn-outline btn-sm">Muat 12 Peserta Awal</button>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NISN</th>
+                    <th>Nama Peserta Didik</th>
+                    <th>Kelas</th>
+                    <th>Tempat PKL (DU/DI)</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-queue-body">
+                  <tr>
+                    <td colspan="6" class="empty-cell">Memuat antrean peserta...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 2: DATA PESERTA ========== -->
+        <section id="view-peserta" class="view-section hidden">
+          <div class="card">
+            <div class="toolbar">
+              <div class="toolbar-search">
+                <input type="search" id="search-peserta" placeholder="Cari nama siswa, NISN, atau tempat PKL..." />
+                <select id="filter-status-peserta">
+                  <option value="all">Semua Status</option>
+                  <option value="belum_dinilai">Belum Dinilai</option>
+                  <option value="sudah_dinilai">Sudah Dinilai</option>
+                </select>
+              </div>
+              <div class="toolbar-actions">
+                <button type="button" id="btn-seed-peserta" class="btn btn-outline">📥 Muat 12 Peserta Awal</button>
+                <button type="button" id="btn-add-peserta" class="btn btn-primary">+ Tambah Peserta</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NISN</th>
+                    <th>Nama Peserta Didik</th>
+                    <th>Kelas / Jurusan</th>
+                    <th>Tempat PKL (DU/DI)</th>
+                    <th>Judul Laporan</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="peserta-table-body">
+                  <tr>
+                    <td colspan="8" class="empty-cell">Belum ada data peserta.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 3: FORM PENILAIAN ========== -->
+        <section id="view-penilaian" class="view-section hidden">
+          <form id="assessment-form">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>1. Identitas Peserta &amp; Penguji Sidang</h3>
+                  <p class="muted-text">Pilih peserta sidang dan pastikan data laporan serta penguji sudah sesuai</p>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="select-peserta-nilai">Pilih Peserta Didik *</label>
+                  <select id="select-peserta-nilai" required>
+                    <option value="">-- Pilih Nama Peserta Sidang --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="nilai-nisn">NIS / NISN</label>
+                  <input type="text" id="nilai-nisn" placeholder="Otomatis terisi / edit jika perlu" />
+                </div>
+                <div class="form-group">
+                  <label for="nilai-kelas">Kelas &amp; Program Keahlian</label>
+                  <input type="text" id="nilai-kelas" value="XII Desain Komunikasi Visual (DKV)" />
+                </div>
+                <div class="form-group">
+                  <label for="nilai-tanggal">Hari / Tanggal Sidang</label>
+                  <input type="date" id="nilai-tanggal" required />
+                </div>
+                <div class="form-group">
+                  <label for="nilai-tempat-pkl">Tempat PKL (DU/DI)</label>
+                  <input type="text" id="nilai-tempat-pkl" placeholder="Nama studio/percetakan/instansi tempat PKL" />
+                </div>
+                <div class="form-group">
+                  <label for="nilai-judul-laporan">Judul Laporan PKL</label>
+                  <input type="text" id="nilai-judul-laporan" placeholder="Judul laporan PKL peserta" />
+                </div>
+                <div class="form-group">
+                  <label for="nilai-nama-penguji">Nama Guru Penguji *</label>
+                  <input type="text" id="nilai-nama-penguji" placeholder="Nama lengkap & gelar penguji" required />
+                </div>
+                <div class="form-group">
+                  <label for="nilai-nip-penguji">NIP / NI PPPK Penguji</label>
+                  <input type="text" id="nilai-nip-penguji" placeholder="NIP / NI PPPK penguji" />
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>2. Rubrik &amp; Skor Komponen Penilaian (Rentang 0 – 100)</h3>
+                  <p class="muted-text">Nilai Terbobot, Nilai Akhir, dan Predikat dihitung otomatis saat skor diisi</p>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="data-table rubric-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 48px;">No</th>
+                      <th style="width: 24%;">Aspek yang Dinilai</th>
+                      <th>Indikator Penilaian</th>
+                      <th style="width: 90px; text-align: center;">Bobot</th>
+                      <th style="width: 130px; text-align: center;">Skor (0–100)</th>
+                      <th style="width: 130px; text-align: right;">Nilai Terbobot</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1</td>
+                      <td><strong>Sistematika &amp; Tata Tulis Laporan</strong></td>
+                      <td>Kesesuaian format penulisan, kelengkapan bagian laporan (pendahuluan, profil DU/DI, uraian kegiatan, penutup, lampiran), serta kerapian tata bahasa dan ejaan.</td>
+                      <td class="text-center"><strong>20%</strong></td>
+                      <td>
+                        <input type="number" id="skor-1" class="score-input" min="0" max="100" step="0.01" placeholder="0-100" required />
+                      </td>
+                      <td class="text-right"><strong id="terbobot-1">0.00</strong></td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td><strong>Isi &amp; Kesesuaian Kompetensi Keahlian</strong></td>
+                      <td>Keterkaitan kegiatan PKL dengan kompetensi keahlian (DKV), kedalaman pembahasan proyek/pekerjaan, serta kelengkapan bukti portofolio/dokumentasi kerja.</td>
+                      <td class="text-center"><strong>25%</strong></td>
+                      <td>
+                        <input type="number" id="skor-2" class="score-input" min="0" max="100" step="0.01" placeholder="0-100" required />
+                      </td>
+                      <td class="text-right"><strong id="terbobot-2">0.00</strong></td>
+                    </tr>
+                    <tr>
+                      <td>3</td>
+                      <td><strong>Teknik Presentasi &amp; Media Tayang</strong></td>
+                      <td>Kejelasan penyampaian materi, manajemen waktu presentasi, kepercayaan diri, serta kualitas visual salindia (slide) atau media portofolio yang ditampilkan.</td>
+                      <td class="text-center"><strong>20%</strong></td>
+                      <td>
+                        <input type="number" id="skor-3" class="score-input" min="0" max="100" step="0.01" placeholder="0-100" required />
+                      </td>
+                      <td class="text-right"><strong id="terbobot-3">0.00</strong></td>
+                    </tr>
+                    <tr>
+                      <td>4</td>
+                      <td><strong>Penguasaan Materi &amp; Tanya Jawab</strong></td>
+                      <td>Ketepatan dan kelogisan jawaban atas pertanyaan penguji, pemahaman alur kerja di DU/DI, serta kemampuan menjelaskan solusi atas kendala selama PKL.</td>
+                      <td class="text-center"><strong>25%</strong></td>
+                      <td>
+                        <input type="number" id="skor-4" class="score-input" min="0" max="100" step="0.01" placeholder="0-100" required />
+                      </td>
+                      <td class="text-right"><strong id="terbobot-4">0.00</strong></td>
+                    </tr>
+                    <tr>
+                      <td>5</td>
+                      <td><strong>Sikap, Etika &amp; Penampilan</strong></td>
+                      <td>Kerapian seragam/pakaian sidang, kesopanan berkomunikasi, serta sikap terbuka menerima masukan dan saran perbaikan dari penguji.</td>
+                      <td class="text-center"><strong>10%</strong></td>
+                      <td>
+                        <input type="number" id="skor-5" class="score-input" min="0" max="100" step="0.01" placeholder="0-100" required />
+                      </td>
+                      <td class="text-right"><strong id="terbobot-5">0.00</strong></td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr class="total-row">
+                      <td colspan="3" class="text-right"><strong>TOTAL NILAI AKHIR SIDANG</strong></td>
+                      <td class="text-center"><strong>100%</strong></td>
+                      <td class="text-center">—</td>
+                      <td class="text-right"><span id="total-nilai-akhir" class="final-score-pill">0.00</span></td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+
+              <!-- Live Result Summary Box -->
+              <div class="live-summary-box">
+                <div class="summary-metric">
+                  <span>Nilai Akhir</span>
+                  <strong id="live-nilai-akhir">0.00</strong>
+                </div>
+                <div class="summary-metric">
+                  <span>Predikat</span>
+                  <strong id="live-predikat">-</strong>
+                </div>
+                <div class="summary-metric">
+                  <span>Keterangan Konversi</span>
+                  <strong id="live-keterangan">Masukkan skor seluruh aspek</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>3. Keputusan Hasil Sidang &amp; Catatan Revisi</h3>
+                  <p class="muted-text">Tentukan status kelulusan dan catatan perbaikan yang wajib dikerjakan peserta</p>
+                </div>
+              </div>
+
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="status-kelulusan">Keputusan Status Kelulusan *</label>
+                  <select id="status-kelulusan" required>
+                    <option value="Lulus Tanpa Revisi">Lulus Tanpa Revisi</option>
+                    <option value="Lulus dengan Revisi" selected>Lulus dengan Revisi</option>
+                    <option value="Mengulang Sidang">Mengulang Sidang</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="batas-revisi">Batas Waktu Pengumpulan Revisi</label>
+                  <input type="date" id="batas-revisi" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="catatan-1">Catatan / Saran Perbaikan Penguji (Poin 1)</label>
+                <input type="text" id="catatan-1" placeholder="Contoh: Perbaiki penulisan daftar pustaka dan margin halaman bab II..." />
+              </div>
+              <div class="form-group">
+                <label for="catatan-2">Catatan / Saran Perbaikan Penguji (Poin 2)</label>
+                <input type="text" id="catatan-2" placeholder="Contoh: Tambahkan dokumentasi hasil desain cetak di bagian lampiran..." />
+              </div>
+              <div class="form-group">
+                <label for="catatan-3">Catatan / Saran Perbaikan Penguji (Poin 3)</label>
+                <input type="text" id="catatan-3" placeholder="Opsional: catatan tambahan penguji..." />
+              </div>
+
+              <div class="form-actions-bar">
+                <button type="submit" class="btn btn-primary">💾 Simpan Penilaian</button>
+                <button type="button" id="btn-save-and-print" class="btn btn-success">🖨️ Simpan &amp; Cetak Lembar Resmi</button>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <!-- ========== VIEW 4: REKAP & CETAK ========== -->
+        <section id="view-rekap" class="view-section hidden">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Rekapitulasi Nilai Sidang Laporan PKL</h3>
+                <p class="muted-text">Unduh seluruh hasil penilaian ke Excel (.csv) atau cetak lembar penilaian resmi per siswa</p>
+              </div>
+              <button type="button" id="btn-export-csv" class="btn btn-success">📊 Export Rekap Excel (.CSV)</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>No</th>
+                    <th>NISN</th>
+                    <th>Nama Peserta Didik</th>
+                    <th>S1 (20%)</th>
+                    <th>S2 (25%)</th>
+                    <th>S3 (20%)</th>
+                    <th>S4 (25%)</th>
+                    <th>S5 (10%)</th>
+                    <th>Nilai Akhir</th>
+                    <th>Predikat</th>
+                    <th>Status Kelulusan</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="rekap-table-body">
+                  <tr>
+                    <td colspan="12" class="empty-cell">Belum ada data penilaian tersimpan.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== VIEW 5: PENGATURAN ========== -->
+        <section id="view-pengaturan" class="view-section hidden">
+          <div class="form-grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Pengaturan Kop &amp; Identitas Sekolah</h3>
+                  <p class="muted-text">Teks di bawah akan tampil pada kepala dokumen cetak lembar penilaian</p>
+                </div>
+              </div>
+              <form id="settings-school-form">
+                <div class="form-group">
+                  <label for="set-pemerintah">Baris 1 Kop (Pemerintah / Yayasan)</label>
+                  <input type="text" id="set-pemerintah" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-dinas">Baris 2 Kop (Dinas / Instansi)</label>
+                  <input type="text" id="set-dinas" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-sekolah">Nama Satuan Pendidikan</label>
+                  <input type="text" id="set-sekolah" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-alamat">Alamat Lengkap Sekolah</label>
+                  <input type="text" id="set-alamat" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-tahun">Tahun Pelajaran</label>
+                  <input type="text" id="set-tahun" required />
+                </div>
+                <div class="form-group">
+                  <label for="set-kota">Kota / Kecamatan Pengesahan Tanda Tangan</label>
+                  <input type="text" id="set-kota" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Simpan Pengaturan Sekolah</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3>Profil Penguji Aktif</h3>
+                  <p class="muted-text">Identitas ini otomatis mengisi kolom Guru Penguji pada lembar penilaian</p>
+                </div>
+              </div>
+              <form id="settings-profile-form">
+                <div class="form-group">
+                  <label for="prof-nama">Nama Lengkap &amp; Gelar</label>
+                  <input type="text" id="prof-nama" required />
+                </div>
+                <div class="form-group">
+                  <label for="prof-nip">NIP / NI PPPK</label>
+                  <input type="text" id="prof-nip" />
+                </div>
+                <div class="form-group">
+                  <label for="prof-email">Email Akun</label>
+                  <input type="email" id="prof-email" disabled />
+                </div>
+                <div class="form-group">
+                  <label for="prof-role">Hak Akses</label>
+                  <input type="text" id="prof-role" disabled />
+                </div>
+                <button type="submit" class="btn btn-primary">Perbarui Profil Penguji</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL TAMBAH / EDIT PESERTA ==================== -->
+  <div id="modal-peserta" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-peserta-title">Tambah Peserta Sidang</h3>
+        <button type="button" id="btn-close-modal-peserta" class="icon-btn">✕</button>
+      </div>
+      <form id="form-peserta">
+        <input type="hidden" id="edit-peserta-id" />
+        <div class="form-group">
+          <label for="input-nama-siswa">Nama Peserta Didik *</label>
+          <input type="text" id="input-nama-siswa" placeholder="Nama lengkap sesuai rapor/ijazah" required />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="input-nisn">NIS / NISN</label>
+            <input type="text" id="input-nisn" placeholder="Nomor Induk Siswa Nasional" />
+          </div>
+          <div class="form-group">
+            <label for="input-kelas">Kelas</label>
+            <input type="text" id="input-kelas" value="XII Desain Komunikasi Visual (DKV)" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="input-jurusan">Program Keahlian</label>
+            <input type="text" id="input-jurusan" value="Desain Komunikasi Visual" required />
+          </div>
+          <div class="form-group">
+            <label for="input-tanggal-sidang">Jadwal Tanggal Sidang</label>
+            <input type="date" id="input-tanggal-sidang" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="input-tempat-pkl">Tempat PKL (DU/DI)</label>
+          <input type="text" id="input-tempat-pkl" placeholder="Nama percetakan / studio / perusahaan" />
+        </div>
+        <div class="form-group">
+          <label for="input-judul-laporan">Judul Laporan PKL</label>
+          <input type="text" id="input-judul-laporan" placeholder="Judul laporan PKL" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-modal-peserta" class="btn btn-outline">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Data Peserta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== OFFICIAL PRINT SHEET (ONLY VISIBLE ON PRINT) ==================== -->
+  <div id="print-area" class="print-area">
+    <div class="print-kop">
+      <div class="kop-line-1" id="print-pemerintah">PEMERINTAH PROVINSI JAMBI</div>
+      <div class="kop-line-2" id="print-dinas">DINAS PENDIDIKAN</div>
+      <div class="kop-line-3" id="print-sekolah">SMK NEGERI 6 TEBO</div>
+      <div class="kop-line-4" id="print-alamat">Alamat: Jl. Garuda RT 15 RW 07, Desa Sapta Mulia, Kec. Rimbo Bujang, Kab. Tebo, Provinsi Jambi</div>
+    </div>
+    <div class="kop-divider"></div>
+
+    <div class="print-doc-title">
+      <div>LEMBAR PENILAIAN SIDANG LAPORAN PRAKTIK KERJA LAPANGAN (PKL)</div>
+      <div id="print-tahun">TAHUN PELAJARAN 2026/2027</div>
+    </div>
+
+    <div class="print-section-title">A. IDENTITAS PESERTA SIDANG</div>
+    <table class="print-info-table">
+      <tr>
+        <td style="width: 28%;"><strong>Nama Peserta Didik</strong></td>
+        <td style="width: 2%;">:</td>
+        <td id="p-nama">-</td>
+      </tr>
+      <tr>
+        <td><strong>NIS / NISN</strong></td>
+        <td>:</td>
+        <td id="p-nisn">-</td>
+      </tr>
+      <tr>
+        <td><strong>Kelas / Program Keahlian</strong></td>
+        <td>:</td>
+        <td id="p-kelas">-</td>
+      </tr>
+      <tr>
+        <td><strong>Tempat PKL (DU/DI)</strong></td>
+        <td>:</td>
+        <td id="p-tempat">-</td>
+      </tr>
+      <tr>
+        <td><strong>Judul Laporan PKL</strong></td>
+        <td>:</td>
+        <td id="p-judul">-</td>
+      </tr>
+      <tr>
+        <td><strong>Hari / Tanggal Sidang</strong></td>
+        <td>:</td>
+        <td id="p-tanggal">-</td>
+      </tr>
+      <tr>
+        <td><strong>Nama Guru Penguji</strong></td>
+        <td>:</td>
+        <td id="p-penguji">-</td>
+      </tr>
+    </table>
+
+    <div class="print-section-title">B. KOMPONEN DAN BOBOT PENILAIAN</div>
+    <table class="print-grid-table">
+      <thead>
+        <tr>
+          <th style="width: 32px;">No</th>
+          <th style="width: 24%;">Aspek yang Dinilai</th>
+          <th>Indikator Penilaian</th>
+          <th style="width: 62px;">Bobot</th>
+          <th style="width: 72px;">Skor<br />(0–100)</th>
+          <th style="width: 85px;">Nilai<br />Terbobot</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="tc">1</td>
+          <td>Sistematika &amp; Tata Tulis Laporan</td>
+          <td>Kesesuaian format penulisan, kelengkapan bagian laporan (pendahuluan, profil DU/DI, uraian kegiatan, penutup, lampiran), serta kerapian tata bahasa dan ejaan.</td>
+          <td class="tc">20%</td>
+          <td class="tc" id="p-s1">-</td>
+          <td class="tc" id="p-t1">-</td>
+        </tr>
+        <tr>
+          <td class="tc">2</td>
+          <td>Isi &amp; Kesesuaian Kompetensi Keahlian</td>
+          <td>Keterkaitan kegiatan PKL dengan kompetensi keahlian (DKV), kedalaman pembahasan proyek/pekerjaan, serta kelengkapan bukti portofolio/dokumentasi kerja.</td>
+          <td class="tc">25%</td>
+          <td class="tc" id="p-s2">-</td>
+          <td class="tc" id="p-t2">-</td>
+        </tr>
+        <tr>
+          <td class="tc">3</td>
+          <td>Teknik Presentasi &amp; Media Tayang</td>
+          <td>Kejelasan penyampaian materi, manajemen waktu presentasi, kepercayaan diri, serta kualitas visual salindia (slide) atau media portofolio yang ditampilkan.</td>
+          <td class="tc">20%</td>
+          <td class="tc" id="p-s3">-</td>
+          <td class="tc" id="p-t3">-</td>
+        </tr>
+        <tr>
+          <td class="tc">4</td>
+          <td>Penguasaan Materi &amp; Tanya Jawab</td>
+          <td>Ketepatan dan kelogisan jawaban atas pertanyaan penguji, pemahaman alur kerja di DU/DI, serta kemampuan menjelaskan solusi atas kendala selama PKL.</td>
+          <td class="tc">25%</td>
+          <td class="tc" id="p-s4">-</td>
+          <td class="tc" id="p-t4">-</td>
+        </tr>
+        <tr>
+          <td class="tc">5</td>
+          <td>Sikap, Etika &amp; Penampilan</td>
+          <td>Kerapian seragam/pakaian sidang, kesopanan berkomunikasi, serta sikap terbuka menerima masukan dan saran perbaikan dari penguji.</td>
+          <td class="tc">10%</td>
+          <td class="tc" id="p-s5">-</td>
+          <td class="tc" id="p-t5">-</td>
+        </tr>
+        <tr>
+          <td colspan="3" class="tr"><strong>TOTAL NILAI AKHIR</strong></td>
+          <td class="tc"><strong>100%</strong></td>
+          <td class="tc">—</td>
+          <td class="tc"><strong id="p-total">0.00</strong></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="print-formula">
+      <strong>Rumus Nilai Akhir:</strong> (0,20 × S1) + (0,25 × S2) + (0,20 × S3) + (0,25 × S4) + (0,10 × S5) &nbsp;|&nbsp;
+      <strong>Predikat:</strong> <span id="p-predikat">-</span>
+    </div>
+
+    <div class="print-section-title">C. PANDUAN KONVERSI PREDIKAT NILAI</div>
+    <table class="print-grid-table print-compact">
+      <thead>
+        <tr>
+          <th style="width: 22%;">Rentang Nilai</th>
+          <th style="width: 15%;">Predikat</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="tc">90 – 100</td>
+          <td class="tc"><strong>A</strong></td>
+          <td>Sangat Baik (Lulus tanpa revisi / revisi minor)</td>
+        </tr>
+        <tr>
+          <td class="tc">80 – 89</td>
+          <td class="tc"><strong>B</strong></td>
+          <td>Baik (Lulus dengan revisi)</td>
+        </tr>
+        <tr>
+          <td class="tc">75 – 79</td>
+          <td class="tc"><strong>C</strong></td>
+          <td>Cukup (Lulus dengan revisi wajib)</td>
+        </tr>
+        <tr>
+          <td class="tc">Kurang dari 75</td>
+          <td class="tc"><strong>D</strong></td>
+          <td>Belum Memenuhi Kriteria (Wajib mengulang sidang)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="print-section-title">D. KEPUTUSAN HASIL SIDANG DAN CATATAN REVISI</div>
+    <div class="print-decision-box">
+      <div class="print-status-line">
+        <strong>Status Kelulusan:</strong>
+        <span id="p-check-1">☐ Lulus Tanpa Revisi</span> &nbsp;&nbsp;&nbsp;
+        <span id="p-check-2">☐ Lulus dengan Revisi</span> &nbsp;&nbsp;&nbsp;
+        <span id="p-check-3">☐ Mengulang Sidang</span>
+      </div>
+      <div class="print-deadline-line">
+        <strong>Batas Waktu Pengumpulan Revisi:</strong> <span id="p-batas-revisi">............................................................</span>
+      </div>
+      <div><strong>Catatan / Saran Perbaikan Penguji:</strong></div>
+      <ol class="print-notes-list">
+        <li id="p-catatan-1">................................................................................................................................................</li>
+        <li id="p-catatan-2">................................................................................................................................................</li>
+        <li id="p-catatan-3">................................................................................................................................................</li>
+      </ol>
+    </div>
+
+    <div class="print-signature-wrap">
+      <div class="print-signature-box">
+        <div><span id="p-kota">Rimbo Bujang</span>, <span id="p-tgl-ttd">............................ 2026</span></div>
+        <div><strong>Guru Penguji Sidang,</strong></div>
+        <div class="signature-space"></div>
+        <div><strong>( <span id="p-ttd-nama">........................................................</span> )</strong></div>
+        <div>NIP. <span id="p-ttd-nip">..................................................</span></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
